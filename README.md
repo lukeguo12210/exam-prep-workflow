@@ -271,6 +271,18 @@ MIT — see [`LICENSE`](LICENSE).
 
 ---
 
+## ⭐ Star history
+
+<a href="https://star-history.com/#lukeguo12210/exam-prep-workflow&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=lukeguo12210/exam-prep-workflow&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=lukeguo12210/exam-prep-workflow&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=lukeguo12210/exam-prep-workflow&type=Date" />
+  </picture>
+</a>
+
+---
+
 <div align="center">
 
 *"Sleep beats one more deck."* — the skill's deepest rule.
