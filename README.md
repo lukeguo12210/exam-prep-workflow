@@ -1,264 +1,280 @@
-# exam-prep-workflow
+<div align="center">
 
-A Claude Skill for systematically preparing for any closed-book or conceptual exam given course materials.
+# 📚 exam-prep-workflow
 
-[![Built with Claude Skills](https://img.shields.io/badge/Built%20with-Claude%20Skills-orange)](https://docs.claude.com/en/docs/agents-and-tools/agent-skills)
+*Turn a folder of slides, recitations, and past homework into a calibrated study plan — with intuition-first teaching, compact cheat sheets, and verbatim drill questions from your real source materials.*
+
+[![Agent Skill](https://img.shields.io/badge/format-Agent%20Skill-6f42c1)](https://agentskills.io)
+[![Works with Claude Code](https://img.shields.io/badge/Claude%20Code-✓-orange)](https://docs.claude.com/en/docs/claude-code)
+[![Works with Cursor](https://img.shields.io/badge/Cursor-✓-2ea44f)](https://cursor.com)
+[![Works with Codex CLI](https://img.shields.io/badge/Codex%20CLI-✓-000)](https://github.com/openai/codex)
+[![Works with Gemini CLI](https://img.shields.io/badge/Gemini%20CLI-✓-4285F4)](https://github.com/google-gemini/gemini-cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](#contributing)
 
-> Drop in your slides, recitations, and homework. Claude scans them, drafts a personalized study plan, and walks you through topic-by-topic with intuition-first teaching, cheat-sheet items, and verbatim practice problems from your real source materials.
+</div>
 
----
+> **TL;DR** — Drop in your course materials. The agent scans them, drafts a study plan, walks you through topic-by-topic at a pace you control, builds a printable cheat sheet, and drills you on the *real* questions from your recitations and past exams.
 
-## What it does
-
-Given any exam and a folder of course materials, this skill runs a structured two-phase workflow:
-
-**Phase 1 — Setup (~15–25 min)**
-1. Bulk-extracts all PDFs to text for fast skimming
-2. Drafts an `overview.md` summarizing exam scope, topic list, materials inventory, difficulty tiers, and a study plan
-3. Waits for your approval / adjustments
-4. Creates a `Topics/` subfolder with one folder per topic
-5. Spawns parallel subagents to draft `[topic].md` per topic — concept→source map, formulas, practice problems, cheat-sheet items, common pitfalls
-6. Sets up todo tracking
-
-**Phase 2 — Review loop (~20–60 min per topic)**
-For each topic:
-1. Posts a coverage map (concept → source, exam-relevance, difficulty tier, what's NOT in scope)
-2. Teaches in micro-lessons (~200–400 words, intuition first, end with a check-in, wait for confirmation)
-3. Provides compact cheat-sheet items
-4. Pulls **one practice problem verbatim from your source materials** for solo attempt
-5. Marks topic complete, moves on
-
-When time is short, the skill switches to **triage mode**: skip approval steps, compress lessons, prioritize cheat sheet > drilling > deep teaching, recommend a sleep budget.
+> ✨ Battle-tested on a Columbia COMS 4701 (Artificial Intelligence) midterm: 11 topics, 3 days, ~12 hours of focused work, from "haven't watched a lecture" to exam-ready.
 
 ---
 
-## Why this works
-
-Five design choices, validated on a real Columbia AI exam (COMS 4701):
-
-1. **Verbatim practice questions.** Paraphrasing changes the difficulty. The skill always pulls problems from real source materials (cumulative reviews > recitations > homework > past exams) without rewording.
-2. **Intuition before formulas.** Every micro-lesson opens with a real-world analogy, then introduces the math. Students learn faster and retain longer.
-3. **One concept per message.** No mega-dump explanations. The skill paces deliberately, with check-ins after each concept and adjustments based on user feedback.
-4. **Coverage maps before teaching.** Each topic starts with "here's what's in the deck, here's what's exam-relevant, here's what to skip." Reduces wasted effort.
-5. **Honest about figures.** When a dataset table or game tree was a figure that didn't extract, the skill says so and reconstructs from solution text — not paraphrase.
-
----
-
-## Installation
-
-### Claude Code
+## 🚀 Quickstart
 
 ```bash
-# Clone or download the repo
-git clone https://github.com/lukeguo/exam-prep-workflow.git
-
-# Place the skill folder in your skills directory
-mv exam-prep-workflow ~/.claude/skills/
-
-# Or, install the packaged .skill file
-claude skills install exam-prep-workflow.skill
+# Any client that reads the Agent Skills format (SKILL.md + frontmatter):
+git clone https://github.com/lukeguo12210/exam-prep-workflow.git \
+  ~/.skills/exam-prep-workflow
 ```
 
-### Cowork (Claude desktop)
+Then point your agent at it:
 
-Drop the `.skill` file into the Skills section of the desktop app, or follow the in-app install flow.
+| Client | Path |
+|---|---|
+| **Claude Code** | `~/.claude/skills/exam-prep-workflow/` |
+| **Cursor** | `.cursor/skills/exam-prep-workflow/` (project) or global skills dir |
+| **Codex CLI** | `~/.codex/skills/exam-prep-workflow/` |
+| **Gemini CLI** | `~/.gemini/skills/exam-prep-workflow/` |
+| **Cline / Roo / Aider** | drop into the agent's skills/instructions folder |
+| **Anything else** | the skill is just a folder of Markdown — paste `SKILL.md` into a system prompt and reference `references/*.md` as needed |
 
-### Manual (any environment)
+> The skill follows the open [Agent Skills](https://agentskills.io) convention. Any agent that supports SKILL.md frontmatter discovery can auto-load it. For agents without skill discovery, `SKILL.md` works fine as a prepended system prompt.
 
-The skill is just a folder with `SKILL.md` + `references/`. Place it anywhere Claude can read, and ensure it's in the agent's skills path.
+Then just tell your agent:
+
+> *"I have an exam in 3 days. Here are my course materials. Help me prep."*
+
+The skill auto-triggers.
 
 ---
 
-## Usage
+## 🎯 What it does
 
-The skill triggers automatically. Simply provide your course materials and ask Claude for help:
+```mermaid
+flowchart LR
+    A[📂 Course<br/>materials] --> B[Phase 1<br/>Setup]
+    B --> B1[scan PDFs]
+    B1 --> B2[draft<br/>overview.md]
+    B2 --> B3{user<br/>approves?}
+    B3 -->|yes| B4[parallel subagents<br/>draft per-topic notes]
+    B4 --> C[Phase 2<br/>Review loop]
+    C --> C1[coverage map]
+    C1 --> C2[micro-lessons<br/>intuition first]
+    C2 --> C3[cheat-sheet<br/>items]
+    C3 --> C4[verbatim<br/>drill problem]
+    C4 --> C5{more<br/>topics?}
+    C5 -->|yes| C1
+    C5 -->|no| D[📄 Final<br/>cheat sheet]
+    D --> E[🌅 Exam-morning<br/>protocol]
+```
 
-> "I have an exam in 3 days. Here's the syllabus and all the slides — help me prepare."
+**Phase 1 — Setup** *(~15–25 min)* · Bulk-extract PDFs → draft `overview.md` (scope, topic list, difficulty tiers, study plan) → wait for user approval → spawn parallel agents to draft per-topic notes.
 
-Or:
+**Phase 2 — Review loop** *(~20–60 min per topic)* · For each topic: coverage map → micro-lessons (one concept per message, intuition before formula) → compact cheat-sheet items → **one verbatim drill problem** from real source materials.
 
-> "Studying for my AI midterm. Materials are in this folder."
-
-Or just upload materials and let context do the work — the skill triggers on a wide range of prep-related phrasings.
-
-You can also explicitly invoke:
-
-> "Use the exam-prep-workflow skill on these materials."
-
-Once invoked, the skill will:
-1. Acknowledge the upcoming exam
-2. Scan all materials
-3. Show you `overview.md` for approval
-4. Begin the topic-by-topic walkthrough
-
-You stay in control throughout — confirm scope, request more or less depth, ask for additional examples, request triage mode.
+**Triage mode** kicks in automatically when <24h remain: compresses lessons, prioritizes cheat sheet > drilling > deep teaching, and *never* compromises the sleep recommendation.
 
 ---
 
-## Workflow at a glance
+## 🧭 When does it trigger?
 
+The frontmatter the agent matches against:
+
+```yaml
+---
+name: exam-prep-workflow
+description: |
+  Use when the user is preparing for a closed-book conceptual exam
+  (midterm, final, qualifier, certification) and has provided course
+  materials such as slides, recitations, homework, or past exams.
+  Triggers on phrases like "exam in N days", "studying for", "help
+  me prep", "midterm", or when an exam date is mentioned alongside
+  uploaded materials.
+---
 ```
-                         ┌─ Phase 1: Setup ──────────────────────┐
-  Course materials ───→  │  scan → overview.md → user approves   │
-                         │  → Topics/ folder + subagents draft   │
-                         │     [topic].md files per topic        │
-                         └───────────────────────────────────────┘
-                                          │
-                                          ▼
-                         ┌─ Phase 2: Review loop (per topic) ────┐
-                         │  coverage map → micro-lessons →       │
-                         │  cheat-sheet items → practice drill   │
-                         │  → mark complete → next topic         │
-                         └───────────────────────────────────────┘
-                                          │
-                                          ▼
-                         ┌─ Final assembly ──────────────────────┐
-                         │  consolidated cheat sheet →           │
-                         │  exam morning protocol                │
-                         └───────────────────────────────────────┘
-```
+
+You can also invoke explicitly: *"use the exam-prep-workflow skill on these materials."*
 
 ---
 
-## Repo layout
+## 🧠 Why this works — five design choices
+
+| Principle | Why it matters |
+|---|---|
+| **Verbatim drill questions** | Paraphrasing changes difficulty and obscures real exam patterns. Pulled in priority order: cumulative reviews → recitations → homework → past exams. |
+| **Intuition before formulas** | Every micro-lesson opens with a real-world analogy, then introduces math. Faster encoding, longer retention. |
+| **One concept per message** | No mega-dumps. Pacing is deliberate, with check-ins, and adapts to "go faster" / "too dense" feedback. |
+| **Coverage map before teaching** | Each topic begins with "here's what's in scope, here's what's not." Cuts wasted effort. |
+| **Honest about figures** | When PDF extraction loses a game tree or dataset table, the skill says so and reconstructs from solution text — never silently paraphrases. |
+
+---
+
+## 📦 Repo layout
 
 ```
 exam-prep-workflow/
-├── README.md                        (this file)
-├── SKILL.md                         (the skill body — workflow + rules)
-├── LICENSE                          (MIT)
+├── SKILL.md                         ← the workflow + pacing rules (entrypoint)
+├── README.md                        ← this file
+├── LICENSE                          ← MIT
 └── references/
-    ├── topic_template.md            (per-topic [topic].md format)
-    ├── cheat_sheet_principles.md    (density rules for cheat-sheet items)
-    └── drill_protocol.md            (verbatim practice question protocol)
+    ├── topic_template.md            ← per-topic note format
+    ├── cheat_sheet_principles.md    ← density rules for cheat-sheet items
+    └── drill_protocol.md            ← verbatim practice question protocol
 ```
 
-The packaged distributable is `exam-prep-workflow.skill` — a zip of the above.
+The skill is plain Markdown. No build step. No runtime. No dependencies beyond an agent that can read files.
 
 ---
 
-## Pacing rules
+## 🎨 Pacing rules (baked into every interaction)
 
-These rules are baked into the skill and govern every interaction:
-
-- **Define every term on first use.** Assume nothing about the user's prior knowledge.
-- **One concept per message** (~200–400 words).
-- **Intuition first**, then formula or procedure.
-- **End each lesson with a small check-in** — a true/false, a tiny computation, or "does this make sense?"
-- **Wait for user confirmation** before moving on.
-- **Adapt to feedback dynamically.** "Go faster" → compress. "Too dense" → redo with more analogies.
-- **Save user feedback as memory** if memory is available.
+- Define every term on first use — assume nothing about prior knowledge
+- One concept per message (~200–400 words)
+- Intuition first, then formula or procedure
+- End each lesson with a check-in (true/false, micro-computation, or "make sense?")
+- Wait for user confirmation before advancing
+- Adapt dynamically: "go faster" → compress · "too dense" → more analogies
+- Save user pacing preferences as memory if the agent supports it
 
 ---
 
-## Cheat-sheet density principles
+## 📋 Cheat-sheet density principles
 
-The cheat sheet is the single highest-leverage artifact. The skill produces compact, recall-triggering blocks per topic:
+The cheat sheet is the highest-leverage artifact. Compact, recall-triggering, no fluff.
 
 - Plain text formulas (no LaTeX unless requested)
-- Tables for comparisons across multiple methods
+- Tables for comparisons across methods
 - Step-by-step procedures, not prose
-- Common constants memorized (e.g., `log₂(3) ≈ 1.585`)
-- One worked example only when it adds density (e.g., "1/3 + 2/3 entropy = 0.918")
-- Common pitfalls in 1 line each
+- Memorize common constants inline (`log₂(3) ≈ 1.585`)
+- One worked example only when it adds density
+- Common pitfalls in one line each
 
-Target: 10–30 lines per topic, ~80–120 lines total for an 8.5×11 double-sided sheet.
+**Target:** 10–30 lines per topic, ~80–120 lines total — fits an 8.5×11 double-sided sheet.
 
-See [`references/cheat_sheet_principles.md`](references/cheat_sheet_principles.md) for the full rule set.
+Full rules → [`references/cheat_sheet_principles.md`](references/cheat_sheet_principles.md)
 
 ---
 
-## Drill protocol
+## 🎯 Drill protocol
 
-When pulling a practice question, the skill follows this priority:
+Practice questions are pulled **verbatim from the source** in priority order:
 
-1. Cumulative review materials (e.g., final-review recitations) — best because they mirror exam breadth
+1. Cumulative review materials (mirror exam breadth best)
 2. Topic-specific recitation problems
 3. Homework solutions
 4. Past exams
 
-The question is presented **verbatim from the source**. If the original references a figure (game tree, dataset table) that didn't extract, the skill flags this honestly and reconstructs what it can from the solution text.
+If the original references a figure that didn't extract from the PDF, the skill flags it honestly and reconstructs from the solution text. A clearly-labeled **"Guidance (not in original)"** section may follow with hints or precomputed log values — never mixed into the verbatim question.
 
-A "Guidance (not in original)" section is added after the verbatim question for hints, precomputed log values, or approach reminders — clearly marked as not part of the source.
-
-See [`references/drill_protocol.md`](references/drill_protocol.md) for the full protocol.
+Full protocol → [`references/drill_protocol.md`](references/drill_protocol.md)
 
 ---
 
-## Triage mode
+## 🚨 Triage mode
 
-If the user has less than 24 hours to the exam, the skill switches to triage:
+When less than 24 hours remain:
 
-1. Skip approval steps on `overview.md`
-2. Compress micro-lessons (2–3 concepts per message instead of 1)
-3. Skip "light recognition only" content entirely
-4. Prioritize cheat sheet > practice drilling > deep teaching
-5. Recommend a sleep budget — minimum 6 hours, even if topics aren't all done
+1. Skip the `overview.md` approval step
+2. Compress micro-lessons (2–3 concepts per message)
+3. Drop "light recognition only" content entirely
+4. Prioritize **cheat sheet > drilling > deep teaching**
+5. Recommend a minimum 6-hour sleep budget — even if topics remain
 
-The skill never compromises sleep recommendations. Sleep beats one more topic.
-
----
-
-## Example: COMS 4701 Exam 2 (Columbia AI)
-
-The skill was developed and validated on a real Columbia COMS 4701 (Artificial Intelligence) Exam 2 prep session. The exam covered 11 topics across three "acts":
-
-- **Act I — Reasoning** (Adversarial Search, Logical Agents)
-- **Act II — Classical ML** (KNN, Decision Trees, Linear Regression, Perceptron, Naive Bayes, Ensembles)
-- **Act III — Deep Learning** (Neural Networks, LLMs)
-
-Materials: 11 slide decks, 6 recitations (R7–R12), 3 homework solutions.
-
-Workflow execution:
-- Phase 1 setup: ~20 minutes
-- Phase 2 per chapter: 20–60 minutes depending on tier
-- Cheat sheet final assembly: ~30 minutes
-- Total: ~12 hours of focused work, designed to fit a 3-day window
-
-A real student went from "I haven't attended any lectures" to exam-ready, with an 8.5×11 cheat sheet and verbatim-practice familiarity, in under 12 hours.
+> *Sleep beats one more topic.* The skill never compromises this.
 
 ---
 
-## Customization
+## 💡 Example session
 
-- **Adjust pacing**: tell Claude "go slower" / "go faster" / "just give me the formula." The skill picks up your preference and applies it to subsequent lessons.
-- **Skip topics**: edit the `overview.md` topic list before subagents launch.
-- **Different output formats**: ask for LaTeX, ASCII tables, JSON — the skill defaults to plain text but adapts.
-- **Different drill style**: ask for "just give me the solution" or "let me try without hints."
+```
+You: I have my AI midterm in 3 days. Materials are in ./course/.
+     11 topics. I haven't watched the lectures.
+
+Skill: [Phase 1] Scanning 11 decks, 6 recitations, 3 homework
+       solutions… Drafting overview.md.
+
+       [Posts overview.md: scope, topic list, difficulty tiers,
+        12-hour study plan across 3 days, sleep budget.]
+
+       Approve, edit topic list, or request triage mode?
+
+You: Approve. Start with adversarial search.
+
+Skill: [Phase 2 — Adversarial Search]
+       Coverage map: minimax, alpha-beta, expectimax. NOT in scope:
+       Monte Carlo Tree Search.
+
+       📘 Concept 1/4: Why minimax exists.
+       Imagine playing chess against an opponent who plays optimally.
+       You can't just maximize your own score — they'll punish you…
+       [200 words, ends with check-in]
+
+       Make sense? Want me to redo with a different analogy?
+
+You: Got it, continue.
+
+Skill: [Concept 2/4: the recursion structure…]
+```
 
 ---
 
-## Limitations
+## 🛠️ Customization
 
-- **Subagents required for parallel topic drafting** (Phase 1 Step 1.5). Claude.ai without subagents will run topics serially, which is slower but still works.
-- **PDF extraction quality** depends on `pdftotext`. Image-heavy PDFs or scanned slides may lose figures — the skill will reconstruct from solution text where possible but cannot recover all visuals.
-- **Practice problem source must exist.** If the user has no recitations / past exams / homework with solutions, the drill phase becomes weaker. The skill will flag this and offer concept review instead.
+- **Pacing:** "go slower" / "go faster" / "just give me the formula" — picked up and applied to subsequent lessons
+- **Scope:** edit `overview.md` topic list before per-topic drafting begins
+- **Output format:** ask for LaTeX, ASCII tables, JSON — defaults to plain text
+- **Drill style:** "just show me the solution" or "let me try without hints"
 
 ---
 
-## Contributing
+## ⚠️ Limitations
 
-Contributions welcome — particularly:
-- Templates for additional subject areas (math-heavy, code-heavy, language exams)
+- **Parallel topic drafting** needs an agent that supports subagent spawning (Claude Code, some Cursor setups). Without it, topics draft serially — slower but functional.
+- **PDF extraction** uses `pdftotext`. Image-heavy or scanned slides lose figures; the skill reconstructs from solution text where possible.
+- **Drill quality** depends on having recitations, homework solutions, or past exams. Without those, the drill phase falls back to concept review.
+
+---
+
+## 🌍 Client compatibility
+
+The Agent Skills format is intentionally simple — Markdown + frontmatter. This skill works (or has been reported to work) with:
+
+- ✅ **Claude Code** (native skill support, native subagents)
+- ✅ **Cowork / Claude desktop** (`.skill` install)
+- ✅ **Cursor** (project-level `.cursor/skills/` or via system prompt)
+- ✅ **Codex CLI**, **Gemini CLI** (skills directory or system prompt)
+- ✅ **Cline, Roo, Aider, Continue, Aider** (paste `SKILL.md` as instructions)
+- ✅ **Plain LLM API calls** (use `SKILL.md` as the system prompt)
+
+If your client supports either (a) skill discovery via SKILL.md frontmatter, or (b) custom system prompts that can read referenced files, this skill works.
+
+---
+
+## 🤝 Contributing
+
+PRs welcome — especially for:
+
+- Templates for additional subject domains (math-heavy, code-heavy, language exams, law/medicine)
 - Improved figure-reconstruction heuristics
 - Localization for non-English course materials
 - Better triage-mode protocols
+- Reports of compatibility with additional agent clients
 
 Open an issue or PR.
 
 ---
 
-## License
+## 📜 License
 
 MIT — see [`LICENSE`](LICENSE).
 
 ---
 
-## Acknowledgments
+<div align="center">
 
-Built iteratively across a real exam-prep session, with explicit user feedback shaping every pacing rule. Thanks to the [Anthropic Skill Creator](https://docs.claude.com/en/docs/agents-and-tools/agent-skills) framework for the underlying skill format.
+*"Sleep beats one more deck."* — the skill's deepest rule.
 
----
+⭐ If this skill saved your exam, consider starring the repo.
 
-> _"Sleep beats one more deck."_ — the skill's deepest rule.
+</div>
